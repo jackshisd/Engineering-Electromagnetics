@@ -24,10 +24,12 @@ const sidebar = document.getElementById('sidebar');
 const menuButton = document.getElementById('menu-button');
 const themeButton = document.getElementById('theme-button');
 let cleanupDemo = null;
+let cleanupReader = null;
+let readerGeneration = 0;
 let searchTerm = '';
 
 function safe(text) { return String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function route() { return decodeURIComponent(location.hash.slice(1) || 'home'); }
+function route() { return decodeURIComponent((location.hash.slice(1) || 'home').split('?')[0]); }
 function link(label, path, selected = false, number = '') {
   return `<a class="nav-item ${selected ? 'selected' : ''}" href="#${path}" ${selected ? 'aria-current="page"' : ''}>${number ? `<span class="nav-number">${number}</span>` : ''}<span>${safe(label)}</span></a>`;
 }
@@ -67,13 +69,51 @@ function renderLectures() {
 function renderReader(item) {
   const idx = lectures.findIndex(x=>x.id===item.id);
   const file = encodeURI(item.file);
-  const demoId = item.number <= 2 ? 'electric-field' : item.number <= 4 ? 'gauss-law' : item.number <= 6 ? 'magnetic-wire' : item.number <= 11 ? 'plane-wave' : 'reflection';
-  const demo = demos.find(x => x.id === demoId);
+  const requestedSlide = Number(new URLSearchParams(location.hash.split('?')[1] || '').get('slide'));
+  const initialSlide = Number.isInteger(requestedSlide) && requestedSlide >= 1 && requestedSlide <= item.pages ? requestedSlide : 1;
   current.textContent = `Lecture ${item.number}`;
   main.innerHTML = heading('lectures',`Lecture ${item.number}: ${item.title}`,`ECE 101A · ${item.pages} pages`) +
-  `<div class="reader-bar"><strong>${safe(item.title)}</strong><div class="button-row">${idx>0?`<a class="button" href="#lecture/${lectures[idx-1].id}">Previous</a>`:''}${idx<lectures.length-1?`<a class="button" href="#lecture/${lectures[idx+1].id}">Next</a>`:''}<a class="button primary" href="${file}" target="_blank" rel="noopener">Open PDF</a><a class="button" href="${file}" download>Download</a></div></div><div class="lecture-reader-layout"><section class="lecture-pdf-pane" aria-label="Scrollable lecture slides"><div class="pane-heading"><span>LECTURE SLIDES</span><strong>Scroll to read all ${item.pages} pages</strong></div><iframe class="pdf-frame" title="${safe(item.title)} PDF" src="${file}#toolbar=1&view=FitH"></iframe></section><section class="lecture-demo-pane" aria-label="Interactive lecture demo"><div class="pane-heading"><span>RELATED DEMO</span><strong>${safe(demo.title)}</strong></div>${demoMarkup(demo)}</section></div><p class="reader-note">Scroll the PDF on the left and explore the related demo on the right. If the inline PDF does not appear, use Open PDF above.</p>`;
-  initDemo(demo);
+  `<div class="reader-bar"><strong>${safe(item.title)}</strong><div class="button-row">${idx>0?`<a class="button" href="#lecture/${lectures[idx-1].id}">Previous lecture</a>`:''}${idx<lectures.length-1?`<a class="button" href="#lecture/${lectures[idx+1].id}">Next lecture</a>`:''}<a class="button primary" href="${file}" target="_blank" rel="noopener">Open PDF</a><a class="button" href="${file}" download>Download</a></div></div><div class="lecture-reader-layout"><section class="lecture-pdf-pane" aria-label="Scrollable lecture slides"><div class="pane-heading"><span>LECTURE SLIDES</span><strong id="slide-indicator" aria-live="polite">Slide ${initialSlide} of ${item.pages}</strong></div><div class="pdf-toolbar"><button class="reader-icon-button" id="slide-prev" type="button" aria-label="Previous slide">←</button><label class="slide-page-label" for="slide-number">Slide <input id="slide-number" type="number" min="1" max="${item.pages}" value="${initialSlide}"> of ${item.pages}</label><button class="reader-icon-button" id="slide-next" type="button" aria-label="Next slide">→</button><div class="reader-zoom"><button class="reader-icon-button" id="zoom-out" type="button" aria-label="Zoom out">−</button><button class="reader-fit" id="zoom-fit" type="button" aria-label="Fit slides to width">100%</button><button class="reader-icon-button" id="zoom-in" type="button" aria-label="Zoom in">+</button></div></div><div class="pdf-scroll" id="pdf-scroll" role="region" aria-label="Scrollable lecture slides"><p class="pdf-loading" role="status">Loading lecture slides…</p></div></section><section class="lecture-demo-pane" aria-label="Interactive lecture demo"><div class="pane-heading"><span id="demo-kicker">DEMO FOR SLIDE ${initialSlide}</span><strong id="demo-title"></strong></div><div id="demo-mount"></div></section></div><p class="reader-note">Scroll the slides on the left; the right pane follows the slide in view.</p>`;
+  let activeDemoId;
+  const updateDemo = (slide) => {
+    const id = demoForSlide(item.number, slide);
+    document.getElementById('demo-kicker').textContent = id ? `DEMO FOR SLIDE ${slide}` : `SLIDE ${slide}`;
+    if(id === activeDemoId) return;
+    if(cleanupDemo){cleanupDemo();cleanupDemo=null;}
+    activeDemoId = id;
+    const mount = document.getElementById('demo-mount');
+    const title = document.getElementById('demo-title');
+    const demo = demos.find(x => x.id === id);
+    if(demo){title.textContent=demo.title;mount.innerHTML=demoMarkup(demo);initDemo(demo);}
+    else {title.textContent='No matching demo';mount.innerHTML='<div class="lecture-empty-demo"><strong>No demo on this slide.</strong><p>Keep scrolling. A related model appears when the lecture reaches a mapped concept.</p></div>';}
+  };
+  updateDemo(initialSlide);
+  const generation = readerGeneration;
+  import('./lecture-reader.js').then(({mountLectureReader}) => {
+    if(generation !== readerGeneration) return;
+    cleanupReader = mountLectureReader({ item, file, initialSlide, onSlideChange:updateDemo });
+  }).catch(error => {
+    if(generation === readerGeneration) document.getElementById('pdf-scroll').innerHTML=`<p class="pdf-load-error">Could not start the slide reader. Use Open PDF above. ${safe(error.message)}</p>`;
+  });
 }
+const slideDemoRanges = {
+  2: [[1,8,'electric-field'],[9,13,'gauss-law'],[14,23,'electric-field']],
+  3: [[11,11,'gauss-law'],[15,16,'electric-field'],[19,19,'gauss-law']],
+  4: [[9,17,'electric-field']],
+  5: [[7,16,'magnetic-wire']],
+  6: [[10,18,'magnetic-wire']],
+  8: [[13,18,'plane-wave']],
+  9: [[7,21,'plane-wave']],
+  10: [[4,28,'plane-wave']],
+  11: [[4,17,'plane-wave']],
+  12: [[18,20,'reflection']],
+  13: [[3,24,'reflection']],
+  14: [[2,22,'reflection']],
+  15: [[2,19,'reflection']],
+  16: [[2,21,'reflection']],
+  17: [[2,25,'reflection']]
+};
+function demoForSlide(lecture, slide) { return slideDemoRanges[lecture]?.find(([first,last]) => slide >= first && slide <= last)?.[2] || null; }
 function slider(label,id,min,max,value,step,format) {
   return `<label class="control"><span class="control-label"><span>${label}</span><output id="${id}-value">${format(value)}</output></span><input id="${id}" type="range" min="${min}" max="${max}" value="${value}" step="${step}"></label>`;
 }
@@ -166,6 +206,8 @@ function drawReflection(ctx,w,h,s) {
   document.getElementById('demo-result').textContent=`Reflection coefficient Γ = ${gamma.toFixed(2)} · Standing-wave ratio = ${swr}.`;
 }
 function render() {
+  readerGeneration++;
+  if(cleanupReader){cleanupReader();cleanupReader=null;}
   if(cleanupDemo){cleanupDemo();cleanupDemo=null;}
   const r=route();renderNav(r);main.scrollTop=0;window.scrollTo(0,0);
   if(r==='home')renderHome();
