@@ -7,19 +7,9 @@ const primaryTopics = [
 ];
 const lectures = primaryTopics.map((topic, i) => ({
   id: `main-${i + 1}`, number: i + 1, title: topic,
-  collection: 'Emaminejad', pages: [27,23,21,17,18,21,17,18,21,28,17,20,24,22,19,21,25][i],
+  pages: [27,23,21,17,18,21,17,18,21,28,17,20,24,22,19,21,25][i],
   file: `assets/emaminejad/${i === 0 ? 'Intro to Vector Calculus' : `Lecture ${i + 1}`}.pdf`
 }));
-const wangTopics = [
-  'Course introduction', 'Transmission lines', 'Lossless transmission line',
-  'Input impedance', 'Smith chart', 'SWR and voltage extrema', 'Transmission-line transients'
-];
-const wangLectures = wangTopics.map((topic, i) => ({
-  id: `wang-${i + 1}`, number: i + 1, title: topic,
-  collection: 'Wang', pages: [23,24,25,23,21,24,18][i],
-  file: `assets/wang/Lecture${i + 1}.pdf`
-}));
-const homework = [1,2,3,4].map(n => ({ id: `hw-${n}`, number: n, title: `Homework ${n}`, file: `assets/wang/Homework${n}.pdf`, collection: 'Wang' }));
 const demos = [
   { id: 'electric-field', title: 'Electric field of a point charge', group: 'Electrostatics', description: 'Change the charge and distance to see the direction and strength of its radial field.', formula: 'E = Q / (4πε₀r²)' },
   { id: 'gauss-law', title: 'Gauss’s law', group: 'Electrostatics', description: 'Move a charge across a closed surface. The net electric flux depends on enclosed charge.', formula: '∮ E · dA = Qenc / ε₀' },
@@ -32,7 +22,6 @@ const current = document.getElementById('topbar-current');
 const sidebar = document.getElementById('sidebar');
 const menuButton = document.getElementById('menu-button');
 let cleanupDemo = null;
-let currentCollection = 'Emaminejad';
 let searchTerm = '';
 
 function safe(text) { return String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -42,13 +31,11 @@ function link(label, path, selected = false, number = '') {
 }
 function renderNav(r) {
   nav.innerHTML = link('Course overview','home',r==='home') +
-    link('Lecture slides','lectures',r==='lectures' || r.startsWith('lecture/')) +
-    link('Homework','homework',r==='homework' || r.startsWith('homework/')) +
+    link('All lecture slides','lectures',r==='lectures') +
+    '<div class="nav-group">Lecture slides</div>' +
+    lectures.map(l => link(`Lecture ${l.number}: ${l.title}`,`lecture/${l.id}`,r===`lecture/${l.id}`,String(l.number).padStart(2,'0'))).join('') +
     '<div class="nav-group">Interactive demos</div>' +
-    demos.map((d,i) => link(d.title,`demo/${d.id}`,r===`demo/${d.id}`,String(i+1).padStart(2,'0'))).join('') +
-    '<div class="nav-group">Slide collections</div>' +
-    link('Emaminejad · 17 lectures','lectures?collection=Emaminejad') +
-    link('Wang · 7 lectures','lectures?collection=Wang');
+    demos.map((d,i) => link(d.title,`demo/${d.id}`,r===`demo/${d.id}`,String(i+1).padStart(2,'0'))).join('');
 }
 function heading(back, title, subtitle) {
   return `<div class="page-heading"><a class="back-link" href="#${back}">← Course overview</a><h1>${safe(title)}</h1><p>${safe(subtitle)}</p></div>`;
@@ -58,42 +45,29 @@ function renderHome() {
   main.innerHTML = `<section class="hero"><div class="hero-content"><div class="eyebrow">Interactive course companion</div><h1>See the fields.<br>Follow the waves.</h1><p>Lecture slides and hands-on demonstrations for ECE 101A Engineering Electromagnetics.</p><div class="button-row"><a class="button primary" href="#lectures">Explore lectures</a><a class="button" href="#demo/electric-field">Try a demo</a></div></div></section>
   <div class="section-head"><h2>Start with the fundamentals</h2><p>Four interactive models</p></div>
   <div class="card-grid">${demos.map(d=>`<a class="card" href="#demo/${d.id}"><div class="card-label">${safe(d.group)}</div><h3>${safe(d.title)}</h3><p>${safe(d.description)}</p><span class="card-link">Open demo</span></a>`).join('')}</div>
-  <div class="section-head"><h2>Course materials</h2></div><div class="card-grid">
-    <a class="card" href="#lectures?collection=Emaminejad"><div class="card-label">Lecture collection</div><h3>Emaminejad</h3><p>17 lectures, from vector calculus and static fields to plane waves and transmission lines.</p><span class="card-link">Browse slides</span></a>
-    <a class="card" href="#lectures?collection=Wang"><div class="card-label">Lecture collection</div><h3>Wang</h3><p>Seven lectures with a focus on transmission lines, the Smith chart, standing waves, and transients.</p><span class="card-link">Browse slides</span></a>
-    <a class="card" href="#homework"><div class="card-label">Practice material</div><h3>Homework</h3><p>Four PDF homework sets from the Wang collection, available to open or download.</p><span class="card-link">Browse homework</span></a>
-  </div><div class="intro-note"><strong>About the demos.</strong> These visualizations use idealized textbook models. Adjust the controls to build intuition, then use the lecture slides for assumptions, derivations, and course notation.</div>`;
+  <div class="section-head"><h2>The 17 lectures</h2><p>From static fields to transmission lines</p></div><div class="lecture-list">${lectures.slice(0,4).map(lectureCard).join('')}</div><div class="button-row" style="margin-top:16px"><a class="button" href="#lectures">Browse all 17 lectures</a></div>
+  <div class="intro-note"><strong>About the demos.</strong> These visualizations use idealized textbook models. Adjust the controls to build intuition, then use the lecture slides for assumptions, derivations, and course notation.</div>`;
 }
 function lectureCard(item) {
-  return `<a class="lecture-row" href="#lecture/${item.id}"><span class="lecture-number">${String(item.number).padStart(2,'0')}</span><span><h3>${safe(item.title)}</h3><p>${safe(item.collection)} · ${item.pages} pages</p></span><span class="open">Open</span></a>`;
+  return `<a class="lecture-row" href="#lecture/${item.id}"><span class="lecture-number">${String(item.number).padStart(2,'0')}</span><span><h3>${safe(item.title)}</h3><p>ECE 101A · ${item.pages} pages</p></span><span class="open">Open</span></a>`;
 }
-function renderLectures(r) {
-  const selected = new URLSearchParams(r.split('?')[1] || '').get('collection');
-  if (selected === 'Wang' || selected === 'Emaminejad') currentCollection = selected;
+function renderLectures() {
   current.textContent = 'Lecture slides';
-  main.innerHTML = heading('home','Lecture slides','Browse the two provided ECE 101A slide collections.') +
-    `<div class="toolbar"><div class="tabs" role="group" aria-label="Slide collection"><button class="tab ${currentCollection==='Emaminejad'?'active':''}" data-collection="Emaminejad" type="button">Emaminejad · 17</button><button class="tab ${currentCollection==='Wang'?'active':''}" data-collection="Wang" type="button">Wang · 7</button></div><input class="search" id="lecture-search" type="search" placeholder="Search lecture topics" aria-label="Search lecture topics" value="${safe(searchTerm)}"></div><div class="lecture-list" id="lecture-list"></div>`;
+  main.innerHTML = heading('home','Lecture slides','All 17 ECE 101A lectures, from vector calculus through transmission lines.') +
+    `<div class="toolbar"><input class="search" id="lecture-search" type="search" placeholder="Search lecture topics" aria-label="Search lecture topics" value="${safe(searchTerm)}"></div><div class="lecture-list" id="lecture-list"></div>`;
   const update = () => {
-    const rows = (currentCollection==='Wang'?wangLectures:lectures).filter(l => `${l.title} ${l.number}`.toLowerCase().includes(searchTerm.toLowerCase()));
+    const rows = lectures.filter(l => `${l.title} ${l.number}`.toLowerCase().includes(searchTerm.toLowerCase()));
     document.getElementById('lecture-list').innerHTML = rows.length ? rows.map(lectureCard).join('') : '<p class="empty">No matching lectures.</p>';
   };
-  document.querySelectorAll('[data-collection]').forEach(btn=>btn.addEventListener('click',()=>{currentCollection=btn.dataset.collection;searchTerm='';location.hash=`lectures?collection=${currentCollection}`;render();}));
   document.getElementById('lecture-search').addEventListener('input',e=>{searchTerm=e.target.value;update();});
   update();
 }
-function renderHomework() {
-  current.textContent = 'Homework';
-  main.innerHTML = heading('home','Homework','Provided practice sets from the Wang collection.') +
-    `<div class="lecture-list">${homework.map(h=>`<a class="lecture-row" href="#homework/${h.id}"><span class="lecture-number">${String(h.number).padStart(2,'0')}</span><span><h3>${safe(h.title)}</h3><p>PDF · Wang collection</p></span><span class="open">Open</span></a>`).join('')}</div>`;
-}
-function renderReader(item, type) {
-  const isLecture = type === 'lecture';
-  const list = isLecture ? item.collection==='Wang' ? wangLectures : lectures : homework;
-  const idx = list.findIndex(x=>x.id===item.id);
+function renderReader(item) {
+  const idx = lectures.findIndex(x=>x.id===item.id);
   const file = encodeURI(item.file);
-  current.textContent = `${isLecture?'Lecture':'Homework'} ${item.number}`;
-  main.innerHTML = heading(isLecture?'lectures':'homework',`${isLecture?'Lecture':'Homework'} ${item.number}: ${item.title}`,`${item.collection} collection${item.pages?` · ${item.pages} pages`:''}`) +
-  `<div class="reader-bar"><strong>${safe(item.title)}</strong><div class="button-row">${idx>0?`<a class="button" href="#${type}/${list[idx-1].id}">Previous</a>`:''}${idx<list.length-1?`<a class="button" href="#${type}/${list[idx+1].id}">Next</a>`:''}<a class="button primary" href="${file}" target="_blank" rel="noopener">Open PDF</a><a class="button" href="${file}" download>Download</a></div></div><iframe class="pdf-frame" title="${safe(item.title)} PDF" src="${file}#toolbar=1"></iframe><p class="reader-note">If the inline PDF does not appear, use Open PDF above.</p>`;
+  current.textContent = `Lecture ${item.number}`;
+  main.innerHTML = heading('lectures',`Lecture ${item.number}: ${item.title}`,`ECE 101A · ${item.pages} pages`) +
+  `<div class="reader-bar"><strong>${safe(item.title)}</strong><div class="button-row">${idx>0?`<a class="button" href="#lecture/${lectures[idx-1].id}">Previous</a>`:''}${idx<lectures.length-1?`<a class="button" href="#lecture/${lectures[idx+1].id}">Next</a>`:''}<a class="button primary" href="${file}" target="_blank" rel="noopener">Open PDF</a><a class="button" href="${file}" download>Download</a></div></div><iframe class="pdf-frame" title="${safe(item.title)} PDF" src="${file}#toolbar=1"></iframe><p class="reader-note">If the inline PDF does not appear, use Open PDF above.</p>`;
 }
 function slider(label,id,min,max,value,step,format) {
   return `<label class="control"><span class="control-label"><span>${label}</span><output id="${id}-value">${format(value)}</output></span><input id="${id}" type="range" min="${min}" max="${max}" value="${value}" step="${step}"></label>`;
@@ -172,10 +146,8 @@ function render() {
   if(cleanupDemo){cleanupDemo();cleanupDemo=null;}
   const r=route();renderNav(r);main.scrollTop=0;window.scrollTo(0,0);
   if(r==='home')renderHome();
-  else if(r.startsWith('lectures'))renderLectures(r);
-  else if(r==='homework')renderHomework();
-  else if(r.startsWith('lecture/')){const item=[...lectures,...wangLectures].find(x=>x.id===r.split('/')[1]);item?renderReader(item,'lecture'):renderHome();}
-  else if(r.startsWith('homework/')){const item=homework.find(x=>x.id===r.split('/')[1]);item?renderReader(item,'homework'):renderHome();}
+  else if(r==='lectures')renderLectures();
+  else if(r.startsWith('lecture/')){const item=lectures.find(x=>x.id===r.split('/')[1]);item?renderReader(item):renderHome();}
   else if(r.startsWith('demo/')){const item=demos.find(x=>x.id===r.split('/')[1]);item?renderDemo(item):renderHome();}
   else renderHome();
   sidebar.classList.remove('open');menuButton.setAttribute('aria-expanded','false');document.querySelector('.mobile-backdrop')?.classList.remove('open');

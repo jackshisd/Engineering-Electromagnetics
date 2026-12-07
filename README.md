@@ -6,6 +6,6 @@ A local, static course website inspired by the layout of the ECE 121B study guid
 
 From this folder, run `node server.mjs` and open `http://localhost:4173`. The site has no package dependencies or build step. It also works by opening `index.html` directly, though a local server is better for PDF viewing.
 
-The lecture and homework PDFs are local copies of the provided Documents collections. The two lecture collections are labeled separately. Interactive demos are illustrative teaching models; they are not substitutes for the lecture slides.
+The 17 lecture PDFs are local copies of the ECE 101A lecture collection in Documents. Interactive demos are illustrative teaching models; they are not substitutes for the lecture slides.
 
-The GitHub repository at `https://github.com/jackshisd/Engineering-Electromagnetics.git` was empty when this project was made. This folder is a Git repository and can be pushed there when GitHub access is available.
+The source repository is `https://github.com/jackshisd/Engineering-Electromagnetics.git`.
