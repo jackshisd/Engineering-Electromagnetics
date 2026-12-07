@@ -45,7 +45,7 @@ function heading(back, title, subtitle) {
 function renderHome() {
   current.textContent = 'Course overview';
   main.innerHTML = `<section class="hero"><div class="hero-content"><div class="eyebrow">Interactive course companion</div><h1>See the fields.<br>Follow the waves.</h1><p>Lecture slides and hands-on demonstrations for ECE 101A Engineering Electromagnetics.</p><div class="button-row"><a class="button primary" href="#lectures">Explore lectures</a><a class="button" href="#demo/electric-field">Try a demo</a></div></div></section>
-  <div class="section-head"><h2>Start with the fundamentals</h2><p>Four interactive models</p></div>
+  <div class="section-head"><h2>Start with the fundamentals</h2><p>Five interactive models</p></div>
   <div class="card-grid">${demos.map(d=>`<a class="card" href="#demo/${d.id}"><div class="card-label">${safe(d.group)}</div><h3>${safe(d.title)}</h3><p>${safe(d.description)}</p><span class="card-link">Open demo</span></a>`).join('')}</div>
   <div class="section-head"><h2>The 17 lectures</h2><p>From static fields to transmission lines</p></div><div class="lecture-list">${lectures.slice(0,4).map(lectureCard).join('')}</div><div class="button-row" style="margin-top:16px"><a class="button" href="#lectures">Browse all 17 lectures</a></div>
   <div class="intro-note"><strong>About the demos.</strong> These visualizations use idealized textbook models. Adjust the controls to build intuition, then use the lecture slides for assumptions, derivations, and course notation.</div>`;
@@ -139,7 +139,7 @@ function drawMagneticWire(ctx,w,h,s) {
   grid(ctx,w,h);const cx=w*.5,cy=h*.5,clockwise=s.current<0;
   for(const r of [55,95,135]){
     circle(ctx,cx,cy,r,null,'#7aaec8');
-    for(const a of [.3,2.4,4.5]){const angle=clockwise?-a:a;const x=cx+r*Math.cos(angle),y=cy+r*Math.sin(angle);const tx=clockwise?Math.sin(angle):-Math.sin(angle),ty=clockwise?-Math.cos(angle):Math.cos(angle);arrow(ctx,x-tx*9,y-ty*9,tx*18,ty*18,'#176fa9');}
+    for(const angle of [.3,2.4,4.5]){const x=cx+r*Math.cos(angle),y=cy+r*Math.sin(angle);const tx=clockwise?-Math.sin(angle):Math.sin(angle),ty=clockwise?Math.cos(angle):-Math.cos(angle);arrow(ctx,x-tx*9,y-ty*9,tx*18,ty*18,'#176fa9');}
   }
   circle(ctx,cx,cy,17,'#244f6b');label(ctx,s.current>=0?'•':'×',cx-7,cy+6,'white',21);
   const px=Math.min(w-25,cx+20+s.distance*28);circle(ctx,px,cy,6,'#d98465');label(ctx,'probe',px-18,cy-14);
