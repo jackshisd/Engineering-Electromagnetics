@@ -210,6 +210,7 @@ function render() {
   if(cleanupReader){cleanupReader();cleanupReader=null;}
   if(cleanupDemo){cleanupDemo();cleanupDemo=null;}
   const r=route();renderNav(r);main.scrollTop=0;window.scrollTo(0,0);
+  main.classList.toggle('lecture-page',r.startsWith('lecture/'));
   if(r==='home')renderHome();
   else if(r==='lectures')renderLectures();
   else if(r.startsWith('lecture/')){const item=lectures.find(x=>x.id===r.split('/')[1]);item?renderReader(item):renderHome();}
