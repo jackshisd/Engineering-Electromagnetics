@@ -6,7 +6,9 @@
     <meta name="theme-color" content="#eef4f3" />
     <meta name="description" content="ECE 101A Engineering Electromagnetics lecture slides and interactive field demonstrations." />
     <title>ECE 101A · Engineering Electromagnetics</title>
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem('ece101a-theme')||'light'}catch{document.documentElement.dataset.theme='light'}</script>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="reader-theme.css" />
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -21,6 +23,7 @@
           <button class="menu-button" id="menu-button" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">☰</button>
           <a href="#home" class="topbar-title">Engineering Electromagnetics</a>
           <span class="topbar-current" id="topbar-current">Course overview</span>
+          <button class="theme-button" id="theme-button" type="button" aria-label="Switch to dark mode" aria-pressed="false">Dark mode</button>
         </header>
         <main id="main" tabindex="-1"></main>
       </div>

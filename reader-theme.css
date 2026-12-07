@@ -1,0 +1,36 @@
+/* Lecture pages keep the scrollable PDF and a related model side by side. */
+.lecture-reader-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.lecture-pdf-pane,.lecture-demo-pane{min-width:0;height:76vh;min-height:590px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.lecture-pdf-pane{display:flex;flex-direction:column}
+.lecture-pdf-pane .pdf-frame{display:block;flex:1;min-height:0;height:0;border:0;border-radius:0}
+.lecture-demo-pane{overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+.pane-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:#f8fbfb}
+.pane-heading span{color:#67808c;font-size:11px;font-weight:750;letter-spacing:.1em}
+.pane-heading strong{font-size:13px;color:#365765}
+.lecture-demo-pane .demo-layout{display:block;padding:14px}
+.lecture-demo-pane .demo-stage,.lecture-demo-pane .demo-panel{border:0;padding:0;box-shadow:none}
+.lecture-demo-pane .demo-stage{margin-bottom:18px}
+.lecture-demo-pane .demo-stage canvas{height:300px}
+.theme-button{margin-left:12px;border:1px solid #bfd0d9;background:#f7fafb;color:#284c62;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.theme-button:hover{background:#e9f2f7}
+:root[data-theme=dark]{color-scheme:dark;--text:#e7eef3;--muted:#a9bac5;--line:#314957;--soft:#182a35;--blue:#82c8f2}
+:root[data-theme=dark] body{background:#101d27;color:var(--text)}
+:root[data-theme=dark] .sidebar{background:#172b36}
+:root[data-theme=dark] .brand-mark{border-color:#8fb7d3;color:#a5d2ef}
+:root[data-theme=dark] .nav-item{color:#b7c8d1}
+:root[data-theme=dark] .nav-item:hover{background:#213c4b;color:#fff}
+:root[data-theme=dark] .nav-item.selected{background:#224663;color:#b9e4ff}
+:root[data-theme=dark] .topbar,:root[data-theme=dark] .card,:root[data-theme=dark] .intro-note,:root[data-theme=dark] .lecture-row,:root[data-theme=dark] .reader-bar,:root[data-theme=dark] .lecture-pdf-pane,:root[data-theme=dark] .lecture-demo-pane,:root[data-theme=dark] .demo-stage,:root[data-theme=dark] .demo-panel{background:#192d39}
+:root[data-theme=dark] .hero{background:#1d3946;border-color:#315462}
+:root[data-theme=dark] .hero h1{color:#d9f1ff}
+:root[data-theme=dark] .hero p,:root[data-theme=dark] .intro-note{color:#b9cbd5}
+:root[data-theme=dark] .button,:root[data-theme=dark] .search,:root[data-theme=dark] .tab,:root[data-theme=dark] .theme-button{background:#223c4b;border-color:#3b6174;color:#d7eaf4}
+:root[data-theme=dark] .button:hover,:root[data-theme=dark] .theme-button:hover{background:#2c4f61}
+:root[data-theme=dark] .button.primary{background:#287aab;border-color:#287aab;color:#fff}
+:root[data-theme=dark] .lecture-number{background:#23485d;color:#c0e6fa}
+:root[data-theme=dark] .pane-heading{background:#1d3643}
+:root[data-theme=dark] .pane-heading strong{color:#d2e5ee}
+:root[data-theme=dark] .formula{background:#213c4b;border-color:#345a6c;color:#d5edf8}
+:root[data-theme=dark] .pdf-frame{background:#fff}
+@media(max-width:950px){.lecture-reader-layout{grid-template-columns:1fr}.lecture-pdf-pane{height:70vh;min-height:450px}.lecture-demo-pane{height:auto;min-height:0;overflow:visible}}
+@media(max-width:540px){.theme-button{margin-left:auto;padding:7px 9px;font-size:12px}.topbar-title{font-size:13px}.lecture-demo-pane .demo-stage canvas{height:250px}}

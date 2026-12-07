@@ -13,6 +13,7 @@ const lectures = primaryTopics.map((topic, i) => ({
 const demos = [
   { id: 'electric-field', title: 'Electric field of a point charge', group: 'Electrostatics', description: 'Change the charge and distance to see the direction and strength of its radial field.', formula: 'E = Q / (4πε₀r²)' },
   { id: 'gauss-law', title: 'Gauss’s law', group: 'Electrostatics', description: 'Move a charge across a closed surface. The net electric flux depends on enclosed charge.', formula: '∮ E · dA = Qenc / ε₀' },
+  { id: 'magnetic-wire', title: 'Magnetic field around a wire', group: 'Magnetostatics', description: 'Change the current and probe distance to see the circular magnetic field around a straight wire.', formula: 'B = μ₀I / (2πr)' },
   { id: 'plane-wave', title: 'Plane-wave propagation', group: 'Dynamic fields', description: 'Explore how wavelength and phase shift a traveling electromagnetic wave.', formula: 'v = fλ,  E(z,t) = E₀ sin(kz − ωt)' },
   { id: 'reflection', title: 'Transmission-line reflection', group: 'Transmission lines', description: 'Adjust load impedance and watch the reflected wave and standing-wave envelope change.', formula: 'Γ = (ZL − Z₀) / (ZL + Z₀)' }
 ];
@@ -21,6 +22,7 @@ const nav = document.getElementById('side-nav');
 const current = document.getElementById('topbar-current');
 const sidebar = document.getElementById('sidebar');
 const menuButton = document.getElementById('menu-button');
+const themeButton = document.getElementById('theme-button');
 let cleanupDemo = null;
 let searchTerm = '';
 
@@ -65,9 +67,12 @@ function renderLectures() {
 function renderReader(item) {
   const idx = lectures.findIndex(x=>x.id===item.id);
   const file = encodeURI(item.file);
+  const demoId = item.number <= 2 ? 'electric-field' : item.number <= 4 ? 'gauss-law' : item.number <= 6 ? 'magnetic-wire' : item.number <= 11 ? 'plane-wave' : 'reflection';
+  const demo = demos.find(x => x.id === demoId);
   current.textContent = `Lecture ${item.number}`;
   main.innerHTML = heading('lectures',`Lecture ${item.number}: ${item.title}`,`ECE 101A · ${item.pages} pages`) +
-  `<div class="reader-bar"><strong>${safe(item.title)}</strong><div class="button-row">${idx>0?`<a class="button" href="#lecture/${lectures[idx-1].id}">Previous</a>`:''}${idx<lectures.length-1?`<a class="button" href="#lecture/${lectures[idx+1].id}">Next</a>`:''}<a class="button primary" href="${file}" target="_blank" rel="noopener">Open PDF</a><a class="button" href="${file}" download>Download</a></div></div><iframe class="pdf-frame" title="${safe(item.title)} PDF" src="${file}#toolbar=1"></iframe><p class="reader-note">If the inline PDF does not appear, use Open PDF above.</p>`;
+  `<div class="reader-bar"><strong>${safe(item.title)}</strong><div class="button-row">${idx>0?`<a class="button" href="#lecture/${lectures[idx-1].id}">Previous</a>`:''}${idx<lectures.length-1?`<a class="button" href="#lecture/${lectures[idx+1].id}">Next</a>`:''}<a class="button primary" href="${file}" target="_blank" rel="noopener">Open PDF</a><a class="button" href="${file}" download>Download</a></div></div><div class="lecture-reader-layout"><section class="lecture-pdf-pane" aria-label="Scrollable lecture slides"><div class="pane-heading"><span>LECTURE SLIDES</span><strong>Scroll to read all ${item.pages} pages</strong></div><iframe class="pdf-frame" title="${safe(item.title)} PDF" src="${file}#toolbar=1&view=FitH"></iframe></section><section class="lecture-demo-pane" aria-label="Interactive lecture demo"><div class="pane-heading"><span>RELATED DEMO</span><strong>${safe(demo.title)}</strong></div>${demoMarkup(demo)}</section></div><p class="reader-note">Scroll the PDF on the left and explore the related demo on the right. If the inline PDF does not appear, use Open PDF above.</p>`;
+  initDemo(demo);
 }
 function slider(label,id,min,max,value,step,format) {
   return `<label class="control"><span class="control-label"><span>${label}</span><output id="${id}-value">${format(value)}</output></span><input id="${id}" type="range" min="${min}" max="${max}" value="${value}" step="${step}"></label>`;
@@ -75,18 +80,24 @@ function slider(label,id,min,max,value,step,format) {
 const configs = {
   'electric-field': { controls: [slider('Charge, Q','charge',-5,5,2,.1,v=>`${v} nC`),slider('Probe distance, r','distance',.5,5,2,.1,v=>`${v} m`)], note:'Arrows show the field direction around a single point charge. The probe marker sits on the positive horizontal axis.' },
   'gauss-law': { controls: [slider('Charge position','position',-3,3,0,.1,v=>`${v} m`),slider('Charge, Q','charge',-5,5,2,.1,v=>`${v} nC`)], note:'The dashed circle is a closed Gaussian surface. Sliding the charge across its boundary changes the enclosed charge.' },
+  'magnetic-wire': { controls: [slider('Current, I','current',-10,10,4,.1,v=>`${v} A`),slider('Probe distance, r','distance',.2,5,2,.1,v=>`${v} m`)], note:'The center dot is a wire viewed end-on. Curved field lines follow the right-hand rule; reversing current reverses their direction.' },
   'plane-wave': { controls: [slider('Wavelength, λ','wavelength',1,5,2.5,.1,v=>`${v} m`),slider('Phase','phase',0,6.28,0,.01,v=>`${Number(v).toFixed(2)} rad`)], note:'Blue shows the electric field and teal shows the magnetic field in phase. The horizontal axis represents propagation distance.' },
   'reflection': { controls: [slider('Load impedance, ZL','load',0,200,100,1,v=>`${v} Ω`),slider('Phase','phase',0,6.28,0,.01,v=>`${Number(v).toFixed(2)} rad`)], note:'The dashed curves are incident and reflected waves; the solid curve is their sum. Characteristic impedance Z₀ is fixed at 50 Ω.' }
 };
+function demoMarkup(d) {
+  return `<div class="demo-layout"><div class="demo-stage"><canvas id="demo-canvas" role="img" aria-label="Interactive visualization of ${safe(d.title)}"></canvas><p class="hint" id="demo-result" aria-live="polite"></p></div><div class="demo-panel"><h2>Explore the model</h2><p>${safe(configs[d.id].note)}</p>${configs[d.id].controls.join('')}<div class="formula">${safe(d.formula)}</div></div></div>`;
+}
 function renderDemo(d) {
   current.textContent = d.title;
-  main.innerHTML = heading('home',d.title,d.description) +
-    `<div class="demo-layout"><div class="demo-stage"><canvas id="demo-canvas" role="img" aria-label="Interactive visualization of ${safe(d.title)}"></canvas><p class="hint" id="demo-result" aria-live="polite"></p></div><div class="demo-panel"><h2>Explore the model</h2><p>${safe(configs[d.id].note)}</p>${configs[d.id].controls.join('')}<div class="formula">${safe(d.formula)}</div></div></div>`;
+  main.innerHTML = heading('home',d.title,d.description) + demoMarkup(d);
+  initDemo(d);
+}
+function initDemo(d) {
   const canvas = document.getElementById('demo-canvas');
   const inputs = [...document.querySelectorAll('.control input')];
   const state = {};
   const redraw = () => {
-    inputs.forEach(input=>{state[input.id]=Number(input.value);document.getElementById(`${input.id}-value`).textContent=input.id==='phase'?`${state[input.id].toFixed(2)} rad`:input.id==='charge'?`${state[input.id].toFixed(1)} nC`:input.id==='distance'||input.id==='wavelength'?`${state[input.id].toFixed(1)} m`:input.id==='position'?`${state[input.id].toFixed(1)} m`:`${state[input.id].toFixed(0)} Ω`;});
+    inputs.forEach(input=>{state[input.id]=Number(input.value);document.getElementById(`${input.id}-value`).textContent=input.id==='phase'?`${state[input.id].toFixed(2)} rad`:input.id==='charge'?`${state[input.id].toFixed(1)} nC`:input.id==='current'?`${state[input.id].toFixed(1)} A`:input.id==='distance'||input.id==='wavelength'?`${state[input.id].toFixed(1)} m`:input.id==='position'?`${state[input.id].toFixed(1)} m`:`${state[input.id].toFixed(0)} Ω`;});
     const rect=canvas.getBoundingClientRect(), ratio=window.devicePixelRatio||1;
     canvas.width=Math.max(400,Math.round(rect.width*ratio));canvas.height=Math.round(rect.height*ratio);
     const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
@@ -94,6 +105,7 @@ function renderDemo(d) {
     ctx.clearRect(0,0,w,h);
     if(d.id==='electric-field') drawField(ctx,w,h,state);
     if(d.id==='gauss-law') drawGauss(ctx,w,h,state);
+    if(d.id==='magnetic-wire') drawMagneticWire(ctx,w,h,state);
     if(d.id==='plane-wave') drawWave(ctx,w,h,state);
     if(d.id==='reflection') drawReflection(ctx,w,h,state);
   };
@@ -122,6 +134,17 @@ function drawGauss(ctx,w,h,s) {
   label(ctx,'Gaussian surface',cx-r,cy-r-16);
   const inside=Math.abs(x-cx)<r, flux=inside?s.charge*112.94:0;
   document.getElementById('demo-result').textContent=`${inside?'Charge enclosed':'Charge outside surface'} · Net flux = ${flux.toFixed(1)} N·m²/C. The drawn field arrows are schematic.`;
+}
+function drawMagneticWire(ctx,w,h,s) {
+  grid(ctx,w,h);const cx=w*.5,cy=h*.5,clockwise=s.current<0;
+  for(const r of [55,95,135]){
+    circle(ctx,cx,cy,r,null,'#7aaec8');
+    for(const a of [.3,2.4,4.5]){const angle=clockwise?-a:a;const x=cx+r*Math.cos(angle),y=cy+r*Math.sin(angle);const tx=clockwise?Math.sin(angle):-Math.sin(angle),ty=clockwise?-Math.cos(angle):Math.cos(angle);arrow(ctx,x-tx*9,y-ty*9,tx*18,ty*18,'#176fa9');}
+  }
+  circle(ctx,cx,cy,17,'#244f6b');label(ctx,s.current>=0?'•':'×',cx-7,cy+6,'white',21);
+  const px=Math.min(w-25,cx+20+s.distance*28);circle(ctx,px,cy,6,'#d98465');label(ctx,'probe',px-18,cy-14);
+  const b=2e-7*s.current/s.distance*1e6;
+  document.getElementById('demo-result').textContent=`At the probe: B = ${b.toFixed(2)} μT. ${s.current>=0?'Counterclockwise':'Clockwise'} field around the wire.`;
 }
 function plot(ctx,w,h,fn,color,width=2,dash=[]) {ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);for(let x=26;x<w-26;x+=2){const y=fn(x);if(x===26)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);}
 function drawAxes(ctx,w,h) {grid(ctx,w,h);line(ctx,26,h/2,w-26,h/2,'#9fb5c0',1.4);label(ctx,'distance z',w-95,h/2+23);}
@@ -156,4 +179,7 @@ const backdrop=document.createElement('button');backdrop.className='mobile-backd
 menuButton.addEventListener('click',()=>{const open=sidebar.classList.toggle('open');backdrop.classList.toggle('open',open);menuButton.setAttribute('aria-expanded',String(open));menuButton.setAttribute('aria-label',open?'Close navigation':'Open navigation');});
 backdrop.addEventListener('click',()=>{sidebar.classList.remove('open');backdrop.classList.remove('open');menuButton.setAttribute('aria-expanded','false');});
 window.addEventListener('hashchange',render);
+function syncThemeButton() { const dark=document.documentElement.dataset.theme==='dark';themeButton.textContent=dark?'Light mode':'Dark mode';themeButton.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');themeButton.setAttribute('aria-pressed',String(dark)); }
+themeButton.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('ece101a-theme',next)}catch{}syncThemeButton();});
+syncThemeButton();
 render();
