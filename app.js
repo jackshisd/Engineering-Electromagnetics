@@ -11,6 +11,8 @@ const lectures = primaryTopics.map((topic, i) => ({
   file: `assets/emaminejad/${i === 0 ? 'Intro to Vector Calculus' : `Lecture ${i + 1}`}.pdf`
 }));
 const demos = [
+  { id: 'divergence-theorem', title: 'Divergence theorem', group: 'Vector calculus', description: 'Move a box through a field and compare the divergence inside it with the net flux through its faces.', formula: '∫V (∇ · E) dV = ∮S E · ds' },
+  { id: 'stokes-theorem', title: 'Stokes’ theorem', group: 'Vector calculus', description: 'Move a loop through a field and compare the curl across its surface with the circulation around its edge.', formula: '∫S (∇ × B) · ds = ∮C B · dl' },
   { id: 'electric-field', title: 'Electric field of a point charge', group: 'Electrostatics', description: 'Change the charge and distance to see the direction and strength of its radial field.', formula: 'E = Q / (4πε₀r²)' },
   { id: 'gauss-law', title: 'Gauss’s law', group: 'Electrostatics', description: 'Move a charge across a closed surface. The net electric flux depends on enclosed charge.', formula: '∮ E · dA = Qenc / ε₀' },
   { id: 'magnetic-wire', title: 'Magnetic field around a wire', group: 'Magnetostatics', description: 'Change the current and probe distance to see the circular magnetic field around a straight wire.', formula: 'B = μ₀I / (2πr)' },
@@ -47,7 +49,7 @@ function heading(back, title, subtitle) {
 function renderHome() {
   current.textContent = 'Course overview';
   main.innerHTML = `<section class="hero"><div class="hero-content"><div class="eyebrow">Interactive course companion</div><h1>See the fields.<br>Follow the waves.</h1><p>Lecture slides and hands-on demonstrations for ECE 101A Engineering Electromagnetics.</p><div class="button-row"><a class="button primary" href="#lectures">Explore lectures</a><a class="button" href="#demo/electric-field">Try a demo</a></div></div></section>
-  <div class="section-head"><h2>Start with the fundamentals</h2><p>Five interactive models</p></div>
+  <div class="section-head"><h2>Start with the fundamentals</h2><p>${demos.length} interactive models</p></div>
   <div class="card-grid">${demos.map(d=>`<a class="card" href="#demo/${d.id}"><div class="card-label">${safe(d.group)}</div><h3>${safe(d.title)}</h3><p>${safe(d.description)}</p><span class="card-link">Open demo</span></a>`).join('')}</div>
   <div class="section-head"><h2>The 17 lectures</h2><p>From static fields to transmission lines</p></div><div class="lecture-list">${lectures.slice(0,4).map(lectureCard).join('')}</div><div class="button-row" style="margin-top:16px"><a class="button" href="#lectures">Browse all 17 lectures</a></div>
   <div class="intro-note"><strong>About the demos.</strong> These visualizations use idealized textbook models. Adjust the controls to build intuition, then use the lecture slides for assumptions, derivations, and course notation.</div>`;
@@ -97,6 +99,7 @@ function renderReader(item) {
   });
 }
 const slideDemoRanges = {
+  1: [[18,20,'divergence-theorem'],[21,22,'stokes-theorem']],
   2: [[1,8,'electric-field'],[9,13,'gauss-law'],[14,23,'electric-field']],
   3: [[11,11,'gauss-law'],[15,16,'electric-field'],[19,19,'gauss-law']],
   4: [[9,17,'electric-field']],
@@ -117,7 +120,17 @@ function demoForSlide(lecture, slide) { return slideDemoRanges[lecture]?.find(([
 function slider(label,id,min,max,value,step,format) {
   return `<label class="control"><span class="control-label"><span>${label}</span><output id="${id}-value">${format(value)}</output></span><input id="${id}" type="range" min="${min}" max="${max}" value="${value}" step="${step}"></label>`;
 }
+const signed = v => { const n = Number(v).toFixed(2); return n === '-0.00' ? '0.00' : n.replace('-','−'); };
+const theoremFormats = { strength:signed, offset:signed, size:v=>Number(v).toFixed(1), cells:v=>`${v} × ${v}` };
+const theoremControls = shape => [
+  slider('Field strength, k','strength',-2,2,1,.1,theoremFormats.strength),
+  slider(`${shape} center, x₀`,'offset',-2,2,.5,.1,theoremFormats.offset),
+  slider(`${shape} side, L`,'size',1,3,2,.1,theoremFormats.size),
+  slider('Subdivisions','cells',1,6,2,1,theoremFormats.cells)
+];
 const configs = {
+  'divergence-theorem': { controls: theoremControls('Box'), note:'A cross-section of a box with unit depth in z, in the field E = k(½x² x̂ + y ŷ), so ∇ · E = k(x + 1). Red cells are sources and blue cells are sinks. Flux leaving one cell enters its neighbor, so interior faces cancel and only the outer faces remain. Try x₀ = −1.' },
+  'stokes-theorem': { controls: theoremControls('Loop'), note:'A flat square surface in the field B = k(−y x̂ + ½x² ŷ), so (∇ × B) · ẑ = k(x + 1). The normal points out of the page, so C runs counterclockwise by the right-hand rule. Neighboring cells traverse shared edges in opposite directions, so only the outer contour remains. Try x₀ = −1.' },
   'electric-field': { controls: [slider('Charge, Q','charge',-5,5,2,.1,v=>`${v} nC`),slider('Probe distance, r','distance',.5,5,2,.1,v=>`${v} m`)], note:'Arrows show the field direction around a single point charge. The probe marker sits on the positive horizontal axis.' },
   'gauss-law': { controls: [slider('Charge position','position',-3,3,0,.1,v=>`${v} m`),slider('Charge, Q','charge',-5,5,2,.1,v=>`${v} nC`)], note:'The dashed circle is a closed Gaussian surface. Sliding the charge across its boundary changes the enclosed charge.' },
   'magnetic-wire': { controls: [slider('Current, I','current',-10,10,4,.1,v=>`${v} A`),slider('Probe distance, r','distance',.2,5,2,.1,v=>`${v} m`)], note:'The center dot is a wire viewed end-on. Curved field lines follow the right-hand rule; reversing current reverses their direction.' },
@@ -137,12 +150,14 @@ function initDemo(d) {
   const inputs = [...document.querySelectorAll('.control input')];
   const state = {};
   const redraw = () => {
-    inputs.forEach(input=>{state[input.id]=Number(input.value);document.getElementById(`${input.id}-value`).textContent=input.id==='phase'?`${state[input.id].toFixed(2)} rad`:input.id==='charge'?`${state[input.id].toFixed(1)} nC`:input.id==='current'?`${state[input.id].toFixed(1)} A`:input.id==='distance'||input.id==='wavelength'?`${state[input.id].toFixed(1)} m`:input.id==='position'?`${state[input.id].toFixed(1)} m`:`${state[input.id].toFixed(0)} Ω`;});
+    inputs.forEach(input=>{state[input.id]=Number(input.value);document.getElementById(`${input.id}-value`).textContent=theoremFormats[input.id]?theoremFormats[input.id](state[input.id]):input.id==='phase'?`${state[input.id].toFixed(2)} rad`:input.id==='charge'?`${state[input.id].toFixed(1)} nC`:input.id==='current'?`${state[input.id].toFixed(1)} A`:input.id==='distance'||input.id==='wavelength'?`${state[input.id].toFixed(1)} m`:input.id==='position'?`${state[input.id].toFixed(1)} m`:`${state[input.id].toFixed(0)} Ω`;});
     const rect=canvas.getBoundingClientRect(), ratio=window.devicePixelRatio||1;
     canvas.width=Math.max(400,Math.round(rect.width*ratio));canvas.height=Math.round(rect.height*ratio);
     const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
     const w=canvas.width/ratio,h=canvas.height/ratio;
     ctx.clearRect(0,0,w,h);
+    if(d.id==='divergence-theorem') drawDivergence(ctx,w,h,state);
+    if(d.id==='stokes-theorem') drawStokes(ctx,w,h,state);
     if(d.id==='electric-field') drawField(ctx,w,h,state);
     if(d.id==='gauss-law') drawGauss(ctx,w,h,state);
     if(d.id==='magnetic-wire') drawMagneticWire(ctx,w,h,state);
@@ -159,6 +174,68 @@ function circle(ctx,x,y,r,fill,stroke) {ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*
 function arrow(ctx,x,y,dx,dy,color) {const ex=x+dx,ey=y+dy,a=Math.atan2(dy,dx);line(ctx,x,y,ex,ey,color,1.6);line(ctx,ex,ey,ex-6*Math.cos(a-.5),ey-6*Math.sin(a-.5),color,1.6);line(ctx,ex,ey,ex-6*Math.cos(a+.5),ey-6*Math.sin(a+.5),color,1.6);}
 function label(ctx,text,x,y,color='#617884',size=13) {ctx.fillStyle=color;ctx.font=`${size}px Inter, sans-serif`;ctx.fillText(text,x,y);}
 function grid(ctx,w,h) {for(let x=30;x<w;x+=42)line(ctx,x,0,x,h,'#e8eff2');for(let y=20;y<h;y+=42)line(ctx,0,y,w,y,'#e8eff2');}
+// Both theorem demos share a square region of side L centered at (x₀, 0), split into n × n cells.
+function theoremScene(ctx,w,h,s,field,density) {
+  const scale=Math.min(w/8,h/4.6),X=x=>w/2+x*scale,Y=y=>h/2-y*scale;
+  const n=s.cells,cell=s.size/n,left=s.offset-s.size/2,bottom=-s.size/2;
+  grid(ctx,w,h);
+  const xMax=Math.floor((w/2-16)/scale/.5)*.5,yMax=Math.floor((h/2-16)/scale/.5)*.5;
+  for(let x=-xMax;x<=xMax;x+=.5)for(let y=-yMax;y<=yMax;y+=.5){
+    const [fx,fy]=field(x,y),m=Math.hypot(fx,fy);if(m<1e-9)continue;
+    const len=.42*scale*m/(m+1),dx=fx/m*len,dy=-fy/m*len;arrow(ctx,X(x)-dx/2,Y(y)-dy/2,dx,dy,'#a9c8d8');
+  }
+  let total=0;const cells=[];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const x=left+(i+.5)*cell,y=bottom+(j+.5)*cell,d=density(x,y),amount=d*cell*cell;total+=amount;
+    ctx.fillStyle=`rgba(${d>=0?'217,115,90':'70,130,200'},${Math.min(.6,Math.abs(d)*.13)})`;
+    ctx.fillRect(X(x-cell/2),Y(y+cell/2),cell*scale,cell*scale);
+    cells.push({x:X(x),y:Y(y),value:amount,px:cell*scale});
+  }
+  for(let i=1;i<n;i++){
+    line(ctx,X(left+i*cell),Y(bottom),X(left+i*cell),Y(-bottom),'#6f8f9e',1,[4,4]);
+    line(ctx,X(left),Y(bottom+i*cell),X(left+s.size),Y(bottom+i*cell),'#6f8f9e',1,[4,4]);
+  }
+  ctx.strokeStyle='#244f6b';ctx.lineWidth=2.5;ctx.strokeRect(X(left),Y(-bottom),s.size*scale,s.size*scale);
+  return {X,Y,cells,total,left,right:left+s.size,bottom,top:-bottom,scale};
+}
+function centeredLabel(ctx,text,x,y,color,size) {ctx.textAlign='center';ctx.font=`${size}px Inter, sans-serif`;ctx.strokeStyle='#ffffffd9';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeText(text,x,y);label(ctx,text,x,y,color,size);ctx.textAlign='start';}
+// Midpoint-rule integral of f along [a,b]; kept separate from the cell sum so the two sides are computed independently.
+function integrate(f,a,b,steps=400) {const dt=(b-a)/steps;let sum=0;for(let i=0;i<steps;i++)sum+=f(a+(i+.5)*dt)*dt;return sum;}
+function drawDivergence(ctx,w,h,s) {
+  const k=s.strength,E=(x,y)=>[k*x*x/2,k*y],v=theoremScene(ctx,w,h,s,E,x=>k*(x+1));
+  const {X,Y,left,right,bottom,top}=v;
+  for(const c of v.cells)if(c.px>=40)centeredLabel(ctx,signed(c.value),c.x,c.y+4,'#20485e',12);
+  const drawFlux=(x,y,nx,ny)=>{
+    const [fx,fy]=E(x,y),flux=fx*nx+fy*ny;if(Math.abs(flux)<1e-9)return;
+    const len=8+20*Math.abs(flux)/(Math.abs(flux)+1),ux=nx*len,uy=-ny*len,px=X(x),py=Y(y);
+    if(flux>0)arrow(ctx,px,py,ux,uy,'#c2553a');else arrow(ctx,px+ux,py+uy,-ux,-uy,'#2f6fb5');
+  };
+  for(let i=0;i<4;i++){const t=(i+.5)/4*s.size;drawFlux(right,bottom+t,1,0);drawFlux(left,bottom+t,-1,0);drawFlux(left+t,top,0,1);drawFlux(left+t,bottom,0,-1);}
+  const faces=[integrate(y=>E(right,y)[0],bottom,top),integrate(y=>-E(left,y)[0],bottom,top),integrate(x=>E(x,top)[1],left,right),integrate(x=>-E(x,bottom)[1],left,right)];
+  const flux=faces.reduce((a,b)=>a+b,0);
+  document.getElementById('demo-result').textContent=`Volume ∫(∇ · E) dV = ${signed(v.total)} and surface ∮E · ds = ${signed(flux)}. Outward flux by face: right ${signed(faces[0])}, left ${signed(faces[1])}, top ${signed(faces[2])}, bottom ${signed(faces[3])}. ${Math.abs(flux)<.005?'No net source inside.':flux>0?'Net source inside.':'Net sink inside.'}`;
+}
+function drawStokes(ctx,w,h,s) {
+  const k=s.strength,B=(x,y)=>[-k*y,k*x*x/2],v=theoremScene(ctx,w,h,s,B,x=>k*(x+1));
+  const {X,Y,left,right,bottom,top}=v;
+  for(const c of v.cells){
+    if(Math.abs(c.value)>1e-9){
+      const r=c.px*.34,ccw=c.value>0,color=ccw?'#c2553a':'#2f6fb5',end=ccw?-Math.PI*1.75:Math.PI*.75,start=ccw?-Math.PI*.25:-Math.PI*.75;
+      ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.arc(c.x,c.y,r,start,end,ccw);ctx.stroke();
+      const ex=c.x+r*Math.cos(end),ey=c.y+r*Math.sin(end),a=end+(ccw?-1:1)*Math.PI/2,head=Math.min(6,r*.6);
+      for(const turn of [-.5,.5])line(ctx,ex,ey,ex-head*Math.cos(a+turn),ey-head*Math.sin(a+turn),color,1.6);
+    }
+    if(c.px>=56)centeredLabel(ctx,signed(c.value),c.x,c.y+4,'#20485e',12);
+  }
+  const mx=X((left+right)/2),my=Y(0);
+  for(const [x,y,dx,dy] of [[mx,Y(bottom),1,0],[X(right),my,0,-1],[mx,Y(top),-1,0],[X(left),my,0,1]]){
+    ctx.beginPath();ctx.fillStyle='#244f6b';ctx.moveTo(x+dx*9,y+dy*9);ctx.lineTo(x-dx*6-dy*7,y-dy*6+dx*7);ctx.lineTo(x-dx*6+dy*7,y-dy*6-dx*7);ctx.fill();
+  }
+  label(ctx,'C',X(right)+8,Y(top)-4,'#244f6b',15);
+  const edges=[integrate(x=>B(x,bottom)[0],left,right),integrate(y=>B(right,y)[1],bottom,top),integrate(x=>-B(x,top)[0],left,right),integrate(y=>-B(left,y)[1],bottom,top)];
+  const circulation=edges.reduce((a,b)=>a+b,0);
+  document.getElementById('demo-result').textContent=`Surface ∫(∇ × B) · ds = ${signed(v.total)} and contour ∮B · dl = ${signed(circulation)}. Line integral by edge: bottom ${signed(edges[0])}, right ${signed(edges[1])}, top ${signed(edges[2])}, left ${signed(edges[3])}. ${Math.abs(circulation)<.005?'No net circulation.':circulation>0?'Net counterclockwise circulation.':'Net clockwise circulation.'}`;
+}
 function drawField(ctx,w,h,s) {
   grid(ctx,w,h);const cx=w*.48,cy=h*.48,positive=s.charge>=0;
   for(let a=0;a<Math.PI*2;a+=Math.PI/8){const ux=Math.cos(a)*(positive?1:-1),uy=Math.sin(a)*(positive?1:-1);for(let r=45;r<Math.min(w,h)*.48;r+=54)arrow(ctx,cx+Math.cos(a)*r,cy+Math.sin(a)*r,ux*20,uy*20,'#70a9ca');}
