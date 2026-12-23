@@ -1,3 +1,5 @@
+import { createSlideNotes } from './slide-notes.js';
+
 // A continuous PDF.js reader. Keeping the pages in one scroll container lets us
 // identify the slide occupying the most space and update the related demo.
 export function mountLectureReader({ item, file, initialSlide, onSlideChange }) {
@@ -21,6 +23,7 @@ export function mountLectureReader({ item, file, initialSlide, onSlideChange }) 
   let scrollFrame = 0;
   const rendered = new Set();
   const rendering = new Map();
+  const notes = createSlideNotes({ lecture: item.number, scroll, toggle: document.getElementById('notes-toggle') });
 
   function updateStatus(slide, updateAddress = true) {
     if (slide < 1 || slide > pageCount) return;
@@ -69,6 +72,7 @@ export function mountLectureReader({ item, file, initialSlide, onSlideChange }) 
       if (disposed || version !== renderVersion) return;
       slot.querySelector('.pdf-page-loading')?.remove();
       rendered.add(pageNumber);
+      void notes.add({ page, pageNumber, slot, canvas, isCurrent: () => !disposed && version === renderVersion });
     })();
     rendering.set(pageNumber, { promise, task: null });
     try { await promise; }
@@ -118,6 +122,7 @@ export function mountLectureReader({ item, file, initialSlide, onSlideChange }) 
 
   function resetRendered() {
     renderVersion++;
+    notes.close();
     for (const entry of rendering.values()) entry.task?.cancel();
     rendering.clear();
     rendered.clear();
@@ -208,6 +213,7 @@ export function mountLectureReader({ item, file, initialSlide, onSlideChange }) 
     disposed = true;
     if (scrollFrame) cancelAnimationFrame(scrollFrame);
     resizeObserver.disconnect();
+    notes.destroy();
     scroll.removeEventListener('scroll', onScroll);
     for (const entry of rendering.values()) entry.task?.cancel();
     void loadingTask?.destroy();

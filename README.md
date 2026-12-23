@@ -10,4 +10,6 @@ The 17 lecture PDFs are local copies of the ECE 101A lecture collection in Docum
 
 Each lecture page places a continuously scrollable PDF on the left. The right pane follows the slide with the largest visible area and shows a related demo when one is mapped. On narrow screens the two panels stack.
 
+Every slide has a blue ? dot that opens a short explanation on hover, focus, or click. The text lives in `slide-notes/lecture-N.js`, keyed by slide number, and `slide-notes.js` places and opens the dots. The toolbar button hides or shows them.
+
 The source repository is `https://github.com/jackshisd/Engineering-Electromagnetics.git`.

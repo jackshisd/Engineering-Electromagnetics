@@ -18,6 +18,15 @@
 .pdf-page canvas{display:block;background:#fff}
 .pdf-page-loading{position:absolute;inset:0;display:grid;place-items:center;color:#60737b;font-size:14px}
 .pdf-loading,.pdf-load-error{padding:24px;color:#526b77;line-height:1.5}
+.slide-note{position:absolute;z-index:5}
+.slide-note-dot{display:grid;place-items:center;width:30px;height:30px;padding:0;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;background:#176fa9;box-shadow:0 2px 10px #153f5680;color:#fff;font-size:18px;font-weight:800;line-height:1;cursor:help}
+.slide-note-dot:hover,.slide-note-dot:focus-visible,.slide-note.is-open .slide-note-dot{background:#0d4d78;outline:3px solid #f1c95b;outline-offset:2px}
+.slide-note-popover{position:fixed;z-index:20;overflow:auto;padding:14px 16px;border:1px solid #bad0d7;border-radius:10px;background:#fff;box-shadow:0 12px 32px #203e4a44;color:#263f49;font-size:14px;line-height:1.55;overscroll-behavior:contain}
+.slide-note-popover[hidden]{display:none}
+.slide-note-popover strong{display:block;margin-bottom:7px;color:#155b82}
+.slide-note-popover p{margin:0}
+.notes-hidden .slide-note{display:none}
+.notes-toggle{border:1px solid #cbdce2;border-radius:7px;background:#fff;color:#245b7b;padding:7px 10px;font-size:13px}
 .lecture-empty-demo{display:grid;place-content:center;gap:8px;min-height:260px;padding:26px;text-align:center;color:var(--muted)}
 .lecture-empty-demo strong{color:var(--text)}
 .lecture-empty-demo p{max-width:32ch;margin:0;line-height:1.5}
@@ -52,6 +61,9 @@
 :root[data-theme=dark] .pdf-frame{background:#fff}
 :root[data-theme=dark] .pdf-toolbar{background:#1d3643}
 :root[data-theme=dark] .reader-icon-button,:root[data-theme=dark] .slide-page-label input{background:#254554;border-color:#486676;color:#e4f2f8}
+:root[data-theme=dark] .notes-toggle{background:#254554;border-color:#486676;color:#e4f2f8}
+:root[data-theme=dark] .slide-note-popover{background:#1d3643;border-color:#486676;box-shadow:0 12px 32px #0009;color:#e0ebf1}
+:root[data-theme=dark] .slide-note-popover strong{color:#9ad6fa}
 :root[data-theme=dark] .reader-fit,:root[data-theme=dark] .slide-page-label{color:#c3d9e4}
 :root[data-theme=dark] .pdf-scroll{background:#274250}
 @media(max-width:950px){.workspace main.lecture-page{min-height:0}.lecture-reader-layout{grid-template-columns:1fr}.lecture-pdf-pane{height:70vh;min-height:450px}.lecture-demo-pane{height:auto;min-height:0;overflow:visible}}
